@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>NoSQL KV Store UI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 2rem;
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: 'Courier New', monospace;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1rem;
+            margin-right: 0.5rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: #f0f0f0;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        button.secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .output {
+            background: #f8f9ff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+
+        .status {
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .url-config {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        .url-config h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .row input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .row button {
+            margin: 0;
+        }
+
+        .bulk-section {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-top: 2rem;
+        }
+
+        .bulk-section h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .key-value-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+
+        .key-value-pair input {
+            margin: 0;
+        }
+
+        .key-value-pair button {
+            margin: 0;
+            padding: 0.5rem 1rem;
+            background: #f44336;
+        }
+
+        .key-value-pair button:hover {
+            background: #d32f2f;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔑 NoSQL KV Store</h1>
+        <div class="subtitle">A durable key-value store with FastAPI backend</div>
+
+        <!-- Server Configuration -->
+        <div class="url-config">
+            <h2>Server Configuration</h2>
+            <div class="row">
+                <input type="text" id="base-url" value="http://127.0.0.1:5001"
+                    placeholder="Server URL (e.g., http://127.0.0.1:5001)">
+                <button onclick="updateServerUrl()">Update</button>
+                <button class="secondary" onclick="testConnection()">Test Connection</button>
+            </div>
+            <div id="connection-status" class="status" style="display:none;"></div>
+        </div>
+
+        <!-- Main Operations -->
+        <div class="grid">
+            <!-- Get -->
+            <div class="card">
+                <h2>Get</h2>
+                <div class="form-group">
+                    <label>Key</label>
+                    <input type="text" id="get-key" placeholder="Enter key to retrieve">
+                </div>
+                <button onclick="performGet()">Get Value</button>
+                <div id="get-output" class="output" style="display:none;"></div>
+            </div>
+
+            <!-- Set -->
+            <div class="card">
+                <h2>Set</h2>
+                <div class="form-group">
+                    <label>Key</label>
+                    <input type="text" id="set-key" placeholder="Enter key">
+                </div>
+                <div class="form-group">
+                    <label>Value</label>
+                    <textarea id="set-value" placeholder="Enter value (any JSON or text)"></textarea>
+                </div>
+                <button onclick="performSet()">Set Value</button>
+                <div id="set-output" class="output" style="display:none;"></div>
+            </div>
+
+            <!-- Delete -->
+            <div class="card">
+                <h2>Delete</h2>
+                <div class="form-group">
+                    <label>Key</label>
+                    <input type="text" id="delete-key" placeholder="Enter key to delete">
+                </div>
+                <button onclick="performDelete()">Delete Key</button>
+                <div id="delete-output" class="output" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- Bulk Set -->
+        <div class="bulk-section">
+            <h2>Bulk Set</h2>
+            <p style="color: #666; margin-bottom: 1rem;">Add multiple key-value pairs at once</p>
+            <div id="bulk-pairs" style="margin-bottom: 1rem;"></div>
+            <button onclick="addBulkPair()" style="margin-bottom: 1rem;">+ Add Pair</button>
+            <button onclick="performBulkSet()" style="background: #4caf50;">Bulk Set All</button>
+            <button class="secondary" onclick="clearBulkPairs()" style="background: #ff9800; color: white;">Clear
+                All</button>
+            <button onclick="migrateUsers()"
+                style="background: linear-gradient(135deg, #f97316, #ea580c); margin-left: 1rem;">🔄 Migrate Users to
+                KV</button>
+            <div id="bulk-output" class="output" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let BASE = localStorage.getItem('kv-store-url') || "http://127.0.0.1:5001";
+        let bulkPairCount = 0;
+
+        // Initialize
+        document.getElementById('base-url').value = BASE;
+        addBulkPair();
+
+        function updateServerUrl() {
+            const url = document.getElementById('base-url').value.trim();
+            if (!url) {
+                alert('Please enter a URL');
+                return;
+            }
+            BASE = url;
+            localStorage.setItem('kv-store-url', BASE);
+            showStatus('Server URL updated', 'success');
+        }
+
+        async function testConnection() {
+            try {
+                showStatus('Testing connection...', 'loading', 'connection-status');
+                const res = await fetch(BASE + '/health', { method: 'GET', timeout: 3000 });
+                const data = await res.json();
+                showStatus('✓ Connected! Status: ' + data.status, 'success', 'connection-status');
+            } catch (err) {
+                showStatus('✗ Connection failed: ' + err.message, 'error', 'connection-status');
+            }
+        }
+
+        async function apiCall(path, options = {}) {
+            try {
+                const res = await fetch(BASE + path, {
+                    headers: { 'Content-Type': 'application/json' },
+                    ...options,
+                });
+                const text = await res.text();
+                let data;
+                try {
+                    data = text ? JSON.parse(text) : null;
+                } catch {
+                    data = text;
+                }
+                if (!res.ok) {
+                    throw { status: res.status, data };
+                }
+                return data;
+            } catch (err) {
+                throw err;
+            }
+        }
+
+        async function performGet() {
+            const key = document.getElementById('get-key').value.trim();
+            if (!key) {
+                alert('Please enter a key');
+                return;
+            }
+            try {
+                const result = await apiCall(`/get/${key}`);
+                showOutput('get-output', JSON.stringify(result, null, 2), 'success', `✓ Got key "${key}": ${JSON.stringify(result.value)}`);
+            } catch (err) {
+                if (err.status === 404) {
+                    showOutput('get-output', 'Key not found', 'error', `✗ Key "${key}" not found`);
+                } else {
+                    showOutput('get-output', JSON.stringify(err.data || err, null, 2), 'error');
+                }
+            }
+        }
+
+        async function performSet() {
+            const key = document.getElementById('set-key').value.trim();
+            const value = document.getElementById('set-value').value.trim();
+            if (!key || !value) {
+                alert('Please enter both key and value');
+                return;
+            }
+            try {
+                let parsedValue;
+                try {
+                    parsedValue = JSON.parse(value);
+                } catch {
+                    parsedValue = value;
+                }
+                const result = await apiCall('/set', {
+                    method: 'POST',
+                    body: JSON.stringify({ key, value: parsedValue }),
+                });
+                showOutput('set-output', JSON.stringify(result, null, 2), 'success', `✓ Set "${key}" = ${value}`);
+            } catch (err) {
+                showOutput('set-output', JSON.stringify(err.data || err, null, 2), 'error');
+            }
+        }
+
+        async function performDelete() {
+            const key = document.getElementById('delete-key').value.trim();
+            if (!key) {
+                alert('Please enter a key');
+                return;
+            }
+            try {
+                const result = await apiCall(`/delete/${key}`, { method: 'POST' });
+                showOutput('delete-output', JSON.stringify(result, null, 2), 'success', `✓ Deleted key "${key}"`);
+            } catch (err) {
+                showOutput('delete-output', JSON.stringify(err.data || err, null, 2), 'error');
+            }
+        }
+
+        function addBulkPair() {
+            bulkPairCount++;
+            const container = document.getElementById('bulk-pairs');
+            const pairDiv = document.createElement('div');
+            pairDiv.id = `pair-${bulkPairCount}`;
+            pairDiv.className = 'key-value-pair';
+            pairDiv.innerHTML = `
+                <input type="text" class="bulk-key" placeholder="Key">
+                <textarea class="bulk-value" placeholder="Value" style="margin: 0; min-height: 40px;"></textarea>
+                <button onclick="removeBulkPair(${bulkPairCount})">Remove</button>
+            `;
+            container.appendChild(pairDiv);
+        }
+
+        function removeBulkPair(id) {
+            const elem = document.getElementById(`pair-${id}`);
+            if (elem) elem.remove();
+        }
+
+        function clearBulkPairs() {
+            document.getElementById('bulk-pairs').innerHTML = '';
+            bulkPairCount = 0;
+            addBulkPair();
+        }
+
+        async function performBulkSet() {
+            const pairs = Array.from(document.querySelectorAll('.key-value-pair')).map(pair => {
+                const key = pair.querySelector('.bulk-key').value.trim();
+                const value = pair.querySelector('.bulk-value').value.trim();
+                if (!key || !value) return null;
+                let parsedValue;
+                try {
+                    parsedValue = JSON.parse(value);
+                } catch {
+                    parsedValue = value;
+                }
+                return [key, parsedValue];
+            }).filter(p => p !== null);
+
+            if (pairs.length === 0) {
+                alert('Please enter at least one key-value pair');
+                return;
+            }
+
+            try {
+                const result = await apiCall('/bulk_set', {
+                    method: 'POST',
+                    body: JSON.stringify({ items: pairs }),
+                });
+                showOutput('bulk-output', JSON.stringify(result, null, 2), 'success', `✓ Set ${pairs.length} key-value pairs`);
+            } catch (err) {
+                showOutput('bulk-output', JSON.stringify(err.data || err, null, 2), 'error');
+            }
+        }
+
+        function showOutput(elementId, content, type, title = '') {
+            const elem = document.getElementById(elementId);
+            elem.textContent = content;
+            elem.style.display = 'block';
+            elem.className = 'output';
+            if (title) {
+                const statusDiv = document.createElement('div');
+                statusDiv.className = `status ${type}`;
+                statusDiv.textContent = title;
+                statusDiv.style.marginBottom = '0.5rem';
+                elem.parentElement.insertBefore(statusDiv, elem);
+                setTimeout(() => statusDiv.remove(), 3000);
+            }
+        }
+
+        function showStatus(message, type, elementId = null) {
+            const elem = elementId ? document.getElementById(elementId) : document.createElement('div');
+            if (!elementId) {
+                elem.className = `status ${type}`;
+                elem.style.marginTop = '1rem';
+                document.body.appendChild(elem);
+            } else {
+                elem.className = `status ${type}`;
+            }
+            elem.textContent = message;
+            elem.style.display = 'block';
+
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    if (elem.parentElement) elem.parentElement.removeChild(elem);
+                }, 3000);
+            }
+        }
+
+        async function migrateUsers() {
+            try {
+                showOutput('bulk-output', 'Migrating users...', 'loading', '⏳ Migration in progress...');
+                const result = await apiCall('/migrate-users', {
+                    method: 'POST'
+                });
+                const message = `✅ Migration Complete!\n\nMigrated ${result.migrated_count} user(s) to KV Store:\n\n${result.users.map(u => `• ${u.key} (${u.name})`).join('\n')}`;
+                alert(message);
+                showOutput('bulk-output', JSON.stringify(result, null, 2), 'success', `✓ Migrated ${result.migrated_count} user(s)`);
+            } catch (err) {
+                showOutput('bulk-output', JSON.stringify(err.data || err, null, 2), 'error', '✗ Migration failed');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Simple Posts & Users UI</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        margin: 0;
+        padding: 1.5rem;
+        background: #0f172a;
+        color: #e5e7eb;
+      }
+      h1,
+      h2 {
+        color: #f9fafb;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+      }
+      .card {
+        background: #111827;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.8);
+        border: 1px solid #1f2937;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+        color: #9ca3af;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 0.45rem 0.6rem;
+        margin-top: 0.1rem;
+        border-radius: 0.5rem;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 0.9rem;
+      }
+      textarea {
+        min-height: 70px;
+        resize: vertical;
+      }
+      button {
+        margin-top: 0.7rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        border: none;
+        font-size: 0.9rem;
+        cursor: pointer;
+        background: linear-gradient(135deg, #4f46e5, #06b6d4);
+        color: white;
+      }
+      button.secondary {
+        background: transparent;
+        border: 1px solid #4b5563;
+      }
+      pre {
+        background: #020617;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        font-size: 0.8rem;
+        overflow-x: auto;
+        max-height: 260px;
+      }
+      .row {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 0.4rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>FastAPI + MongoDB Demo</h1>
+    <p style="color: #9ca3af; max-width: 640px">
+      Backend base URL:
+      <code id="base-url-label">http://127.0.0.1:5001</code>
+    </p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Create User</h2>
+        <label>
+          Name
+          <input id="user-name" />
+        </label>
+        <label>
+          Email
+          <input id="user-email" type="email" />
+        </label>
+        <button onclick="createUser()">Create user</button>
+        <div class="row">
+          <button class="secondary" onclick="listUsers()">Load users</button>
+          <button class="secondary" onclick="migrateUsers()" style="background: linear-gradient(135deg, #f97316, #ea580c);">🔄 Migrate to KV</button>
+        </div>
+        <h3 style="margin-top: 0.8rem; font-size: 0.9rem">Users JSON</h3>
+        <pre id="users-output"></pre>
+      </section>
+
+      <section class="card">
+        <h2>Create Post</h2>
+        <label>
+          User ID (owner)
+          <input id="post-user-id" placeholder="Mongo _id string of user" />
+        </label>
+        <label>
+          User name
+          <input id="post-user-name" />
+        </label>
+        <label>
+          Content
+          <textarea id="post-content"></textarea>
+        </label>
+        <button onclick="createPost()">Create post</button>
+        <div class="row">
+          <button class="secondary" onclick="listPosts()">Load posts</button>
+        </div>
+        <h3 style="margin-top: 0.8rem; font-size: 0.9rem">Posts JSON</h3>
+        <pre id="posts-output"></pre>
+      </section>
+
+      <section class="card">
+        <h2>Add Comment to Post</h2>
+        <label>
+          Post ID
+          <input id="comment-post-id" placeholder="Mongo _id string of post" />
+        </label>
+        <label>
+          User ID
+          <input id="comment-user-id" />
+        </label>
+        <label>
+          Comment content
+          <textarea id="comment-content"></textarea>
+        </label>
+        <button onclick="addComment()">Add comment</button>
+        <h3 style="margin-top: 0.8rem; font-size: 0.9rem">
+          Updated post JSON
+        </h3>
+        <pre id="comment-output"></pre>
+      </section>
+    </div>
+
+    <script>
+      const BASE = "http://127.0.0.1:5001";
+
+      async function api(path, options = {}) {
+        const res = await fetch(BASE + path, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          data = text;
+        }
+        if (!res.ok) {
+          throw { status: res.status, data };
+        }
+        return data;
+      }
+
+      async function createUser() {
+        const name = document.getElementById("user-name").value.trim();
+        const email = document.getElementById("user-email").value.trim();
+        try {
+          const body = { name };
+          if (email) body.email = email;
+          const created = await api("/users/", {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          alert("User created with id: " + created.id);
+          await listUsers();
+        } catch (err) {
+          alert("Error creating user: " + JSON.stringify(err.data || err));
+        }
+      }
+
+      async function listUsers() {
+        try {
+          const users = await api("/users/");
+          document.getElementById("users-output").textContent = JSON.stringify(
+            users,
+            null,
+            2,
+          );
+        } catch (err) {
+          document.getElementById("users-output").textContent =
+            "Error: " + JSON.stringify(err.data || err, null, 2);
+        }
+      }
+
+      async function createPost() {
+        const userId = document.getElementById("post-user-id").value.trim();
+        const userName = document.getElementById("post-user-name").value.trim();
+        const content = document.getElementById("post-content").value.trim();
+        if (!userId || !userName || !content) {
+          alert("user_id, user_name and content are required");
+          return;
+        }
+        try {
+          const body = {
+            user_id: userId,
+            user_name: userName,
+            content,
+            comments: [],
+          };
+          const post = await api("/posts/", {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          alert("Post created with id: " + post.id);
+          await listPosts();
+        } catch (err) {
+          alert("Error creating post: " + JSON.stringify(err.data || err));
+        }
+      }
+
+      async function listPosts() {
+        try {
+          const posts = await api("/posts/");
+          document.getElementById("posts-output").textContent = JSON.stringify(
+            posts,
+            null,
+            2,
+          );
+        } catch (err) {
+          document.getElementById("posts-output").textContent =
+            "Error: " + JSON.stringify(err.data || err, null, 2);
+        }
+      }
+
+      async function addComment() {
+        const postId = document
+          .getElementById("comment-post-id")
+          .value.trim();
+        const userId = document
+          .getElementById("comment-user-id")
+          .value.trim();
+        const content = document
+          .getElementById("comment-content")
+          .value.trim();
+        if (!postId || !userId || !content) {
+          alert("post_id, user_id and content are required");
+          return;
+        }
+        try {
+          const body = { user_id: userId, content };
+          const updated = await api(`/posts/${postId}/comments`, {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          document.getElementById("comment-output").textContent =
+            JSON.stringify(updated, null, 2);
+          await listPosts();
+        } catch (err) {
+          document.getElementById("comment-output").textContent =
+            "Error: " + JSON.stringify(err.data || err, null, 2);
+        }
+      }
+
+      async function migrateUsers() {
+        try {
+          const result = await api('/migrate-users', {
+            method: 'POST'
+          });
+          alert(`✅ Migration Complete!\n\nMigrated ${result.migrated_count} user(s) to KV Store:\n\n${result.users.map(u => `• ${u.key}`).join('\n')}`);
+          document.getElementById('users-output').textContent =
+            JSON.stringify(result, null, 2);
+        } catch (err) {
+          document.getElementById('users-output').textContent =
+            'Error: ' + JSON.stringify(err.data || err, null, 2);
+        }
+      }
+
+      // Load lists once on start
+      listUsers();
+      listPosts();
+    </script>
+  </body>
+  </html>
+
+
